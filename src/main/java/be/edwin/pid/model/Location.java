@@ -1,9 +1,8 @@
-
 package be.edwin.pid.model;
 
 import jakarta.persistence.*;
 import com.github.slugify.Slugify;
-import jakarta.persistence.OneToMany;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -21,15 +20,18 @@ public class Location {
     private String designation;
     private String address;
 
-    @OneToMany(mappedBy = "location")
-    private List<Show> shows = new ArrayList<>();
-
     @ManyToOne
     @JoinColumn(name = "locality_id", nullable = false)
     private Locality locality;
 
     private String website;
     private String phone;
+
+    @OneToMany(targetEntity = Show.class, mappedBy = "location")
+    private List<Show> shows = new ArrayList<>();
+
+    @OneToMany(targetEntity = Representation.class, mappedBy = "location")
+    private List<Representation> representations = new ArrayList<>();
 
     protected Location() {
     }
@@ -110,7 +112,6 @@ public class Location {
         this.phone = phone;
     }
 
-
     public List<Show> getShows() {
         return shows;
     }
@@ -118,24 +119,48 @@ public class Location {
     public Location addShow(Show show) {
         if (!this.shows.contains(show)) {
             this.shows.add(show);
-            if (show.getLocation() != this) {
-                show.setLocation(this);
-            }
+            show.setLocation(this);
         }
+
         return this;
     }
 
     public Location removeShow(Show show) {
-        if (this.shows.remove(show)) {
-            if (show.getLocation() == this) {
+        if (this.shows.contains(show)) {
+            this.shows.remove(show);
+
+            if (show.getLocation().equals(this)) {
                 show.setLocation(null);
             }
         }
+
         return this;
     }
 
+    public List<Representation> getRepresentations() {
+        return representations;
+    }
 
+    public Location addRepresentation(Representation representation) {
+        if (!this.representations.contains(representation)) {
+            this.representations.add(representation);
+            representation.setLocation(this);
+        }
 
+        return this;
+    }
+
+    public Location removeRepresentation(Representation representation) {
+        if (this.representations.contains(representation)) {
+            this.representations.remove(representation);
+
+            if (representation.getLocation().equals(this)) {
+                representation.setLocation(null);
+            }
+        }
+
+        return this;
+    }
 
     @Override
     public String toString() {
@@ -145,6 +170,8 @@ public class Location {
                 + ", address=" + address
                 + ", locality=" + locality
                 + ", website=" + website
-                + ", phone=" + phone + "]";
+                + ", phone=" + phone
+                + ", shows=" + shows.size()
+                + ", representations=" + representations.size() + "]";
     }
 }
