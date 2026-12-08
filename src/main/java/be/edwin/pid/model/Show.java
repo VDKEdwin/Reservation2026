@@ -4,15 +4,16 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
-import jakarta.persistence.Column;
 
 import com.github.slugify.Slugify;
 
@@ -48,6 +49,9 @@ public class Show {
 
     @OneToMany(targetEntity = Representation.class, mappedBy = "show")
     private List<Representation> representations = new ArrayList<>();
+
+    @ManyToMany(mappedBy = "shows")
+    private List<ArtistType> artistTypes = new ArrayList<>();
 
     public Show() {
     }
@@ -165,6 +169,28 @@ public class Show {
             if (representation.getShow().equals(this)) {
                 representation.setShow(null);
             }
+        }
+
+        return this;
+    }
+
+    public List<ArtistType> getArtistTypes() {
+        return artistTypes;
+    }
+
+    public Show addArtistType(ArtistType artistType) {
+        if (!this.artistTypes.contains(artistType)) {
+            this.artistTypes.add(artistType);
+            artistType.addShow(this);
+        }
+
+        return this;
+    }
+
+    public Show removeArtistType(ArtistType artistType) {
+        if (this.artistTypes.contains(artistType)) {
+            this.artistTypes.remove(artistType);
+            artistType.getShows().remove(this);
         }
 
         return this;
