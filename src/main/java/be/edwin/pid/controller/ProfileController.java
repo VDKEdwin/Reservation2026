@@ -1,17 +1,5 @@
 package be.edwin.pid.controller;
 
-
-
-
-import be.edwin.pid.dto.UserProfileDto;
-import be.edwin.pid.model.Language;
-import be.edwin.pid.model.User;
-import be.edwin.pid.repository.UserRepository;
-import be.edwin.pid.service.UserService;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-import jakarta.validation.Valid;
-
 import java.util.Arrays;
 
 import org.springframework.security.core.Authentication;
@@ -20,11 +8,21 @@ import org.springframework.security.web.authentication.logout.SecurityContextLog
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import org.springframework.web.bind.annotation.DeleteMapping;
+
+import be.edwin.pid.dto.UserProfileDto;
+import be.edwin.pid.model.Language;
+import be.edwin.pid.model.Role;
+import be.edwin.pid.model.User;
+import be.edwin.pid.repository.UserRepository;
+import be.edwin.pid.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 
 @Controller
 public class ProfileController {
@@ -37,7 +35,6 @@ public class ProfileController {
         this.userService = userService;
     }
 
-    // Afficher la page de profil
     @GetMapping("/profile")
     public String showProfile(Model model) {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
@@ -49,7 +46,6 @@ public class ProfileController {
             throw new RuntimeException("Utilisateur introuvable");
         }
 
-        // Conversion User → UserProfileDto
         UserProfileDto dto = new UserProfileDto();
         dto.setId(user.getId());
         dto.setFirstname(user.getFirstname());
@@ -57,13 +53,17 @@ public class ProfileController {
         dto.setEmail(user.getEmail());
         dto.setLangue(user.getLangue());
         dto.setLogin(user.getLogin());
-        dto.setRole(user.getRole().getValue());
 
-        // Conversion du code linguistique en nom de la langue
+        String roleValue = user.getRoles().stream()
+                .map(Role::getRole)
+                .findFirst()
+                .orElse(null);
+        dto.setRole(roleValue);
+
         Language userLanguage = Arrays.stream(Language.values())
                 .filter(lang -> lang.toString().equals(user.getLangue().toUpperCase()))
                 .findFirst()
-                .get();
+                .orElse(null);
 
         model.addAttribute(
                 "user_language",
@@ -74,7 +74,6 @@ public class ProfileController {
         return "authentication/profile";
     }
 
-    // Enregistrer les modifications
     @PostMapping(value = "/profile", params = {"edit"})
     public String updateProfile(
             @Valid @ModelAttribute("user") UserProfileDto dto,
@@ -87,7 +86,6 @@ public class ProfileController {
             return "authentication/profile";
         }
 
-        // Appel du service pour gérer le mot de passe, etc.
         userService.updateUserFromDto(dto);
         redirAttrs.addFlashAttribute("successMessage", "Profil mis à jour avec succès !");
 
@@ -111,23 +109,12 @@ public class ProfileController {
             return "redirect:/profile";
         }
 
-        // Supprimer l'utilisateur courant
         userService.deleteByLogin(login);
 
-        // Invalider la session HTTP (déconnecte l'utilisateur)
-    /* Solution 1
-    HttpSession session = request.getSession(false);
-    if (session != null) {
-        session.invalidate();
-    }
-    */
-
-        // Variante plus Spring-Security "propre" (Solution 2)
         if (auth != null) {
             new SecurityContextLogoutHandler().logout(request, response, auth);
         }
 
-        // Effacer le contexte de sécurité
         SecurityContextHolder.clearContext();
 
         redirAttrs.addFlashAttribute(
@@ -138,4 +125,3 @@ public class ProfileController {
         return "redirect:/";
     }
 }
-

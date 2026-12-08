@@ -1,6 +1,8 @@
 package be.edwin.pid.model;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -8,6 +10,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
@@ -29,6 +32,9 @@ public class Representation {
     @ManyToOne
     @JoinColumn(name = "location_id", nullable = true)
     private Location location;
+
+    @ManyToMany(mappedBy = "representations")
+    private List<User> users = new ArrayList<>();
 
     public Representation() {
     }
@@ -65,6 +71,26 @@ public class Representation {
 
     public void setLocation(Location location) {
         this.location = location;
+    }
+
+    public List<User> getUsers() {
+        return users;
+    }
+
+    public Representation addUser(User user) {
+        if (!this.users.contains(user)) {
+            this.users.add(user);
+            user.addRepresentation(this);
+        }
+        return this;
+    }
+
+    public Representation removeUser(User user) {
+        if (this.users.contains(user)) {
+            this.users.remove(user);
+            user.getRepresentations().remove(this);
+        }
+        return this;
     }
 
     @Override

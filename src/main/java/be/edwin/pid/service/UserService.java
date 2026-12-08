@@ -3,31 +3,33 @@ package be.edwin.pid.service;
 import java.util.ArrayList;
 import java.util.List;
 
-import be.edwin.pid.dto.UserProfileDto;
-import be.edwin.pid.dto.UserRegistrationDto;
-import be.edwin.pid.model.UserRole;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import be.edwin.pid.dto.UserProfileDto;
+import be.edwin.pid.dto.UserRegistrationDto;
+import be.edwin.pid.model.Role;
 import be.edwin.pid.model.User;
+import be.edwin.pid.model.UserRole;
+import be.edwin.pid.repository.RoleRepository;
 import be.edwin.pid.repository.UserRepository;
 
 @Service
 public class UserService {
+
     @Autowired
     private UserRepository userRepository;
 
     @Autowired
+    private RoleRepository roleRepository;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
-
-
 
     public List<User> getAllUsers() {
         List<User> users = new ArrayList<>();
-
         userRepository.findAll().forEach(users::add);
-
         return users;
     }
 
@@ -35,10 +37,10 @@ public class UserService {
         return userRepository.findById(id);
     }
 
-
     public User findByEmail(String email) {
         return userRepository.findByEmail(email).orElse(null);
     }
+
     public boolean isLoginAndEmailAvailable(String login, String email) {
         return !userRepository.existsByLogin(login)
                 && !userRepository.existsByEmail(email);
@@ -52,11 +54,14 @@ public class UserService {
         user.setEmail(dto.getEmail());
         user.setLangue(dto.getLangue());
         user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setRole(UserRole.MEMBER);
+
+        Role role = roleRepository.findByRole(UserRole.MEMBER.getValue());
+        if (role != null) {
+            user.addRole(role);
+        }
+
         userRepository.save(user);
     }
-
-
 
     public void addUser(User user) {
         userRepository.save(user);
@@ -65,7 +70,6 @@ public class UserService {
     public void updateUser(long id, User user) {
         userRepository.save(user);
     }
-
 
     public void updateUserFromDto(UserProfileDto dto) {
         User user = userRepository.findById(dto.getId())
@@ -76,7 +80,6 @@ public class UserService {
         user.setEmail(dto.getEmail());
         user.setLangue(dto.getLangue());
 
-        // Si un nouveau mot de passe est fourni et validé
         if (dto.getPassword() != null && !dto.getPassword().isBlank()) {
             user.setPassword(passwordEncoder.encode(dto.getPassword()));
         }
@@ -84,13 +87,12 @@ public class UserService {
         userRepository.save(user);
     }
 
-
     public void deleteUser(long id) {
         userRepository.deleteById(id);
     }
+
     public void deleteByLogin(String login) {
         User user = userRepository.findByLogin(login);
         userRepository.delete(user);
     }
 }
-

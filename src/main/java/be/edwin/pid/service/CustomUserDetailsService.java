@@ -11,6 +11,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
+import be.edwin.pid.model.Role;
 import be.edwin.pid.model.User;
 import be.edwin.pid.repository.UserRepository;
 
@@ -27,17 +28,15 @@ public class CustomUserDetailsService implements UserDetailsService {
             throw new UsernameNotFoundException("User " + username + " not found");
         }
 
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        for (Role role : user.getRoles()) {
+            authorities.add(new SimpleGrantedAuthority("ROLE_" + role.getRole()));
+        }
+
         return new org.springframework.security.core.userdetails.User(
                 username,
                 user.getPassword(),
-                getGrantedAuthorities(user.getRole().toString()));
-    }
-
-    private List<GrantedAuthority> getGrantedAuthorities(String role) {
-        List<GrantedAuthority> authorities = new ArrayList<GrantedAuthority>();
-        authorities.add(new SimpleGrantedAuthority("ROLE_" + role));
-
-        return authorities;
+                authorities);
     }
 
 }
