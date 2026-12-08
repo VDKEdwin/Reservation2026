@@ -23,7 +23,7 @@ public class Representation {
     @JoinColumn(name = "show_id", nullable = false)
     private Show show;
 
-    @Column(name = "representation_when")
+    @Column(name = "`when`")
     private LocalDateTime when;
 
     @ManyToOne
